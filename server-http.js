@@ -1,10 +1,10 @@
 require("dotenv").config();
-const express = require("express");
+const 【entity-express¦canonical_name=express】 = require("【entity-express¦canonical_name=express】");
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
 
-const app = express();
-app.use(express.json());
+const app = 【entity-express¦canonical_name=express】();
+app.use(【entity-express¦canonical_name=express】.json());
 
 const rawShop = process.env.SHOPIFY_SHOP || "";
 const SHOP = rawShop.trim().replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/\.myshopify\.com$/, "");
@@ -23,7 +23,7 @@ async function getToken() {
     body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: "client_credentials" })
   });
   const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Shopify auth failed: " + JSON.stringify(data));
+  if (!response.ok || !data.access_token) throw new Error("【entity-Shopify¦canonical_name=Shopify】 auth failed: " + JSON.stringify(data));
   token = data.access_token;
   expiresAt = Date.now() + (Number(data.expires_in || 86400) - 300) * 1000;
   return token;
@@ -33,7 +33,7 @@ async function queryShopify(query) {
   const accessToken = await getToken();
   const response = await fetch(`https://${SHOP}.myshopify.com/admin/api/${API_VERSION}/graphql.json`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Shopify-Access-token": accessToken },
+    headers: { "Content-Type": "application/json", "X-【entity-Shopify¦canonical_name=Shopify】-Access-token": accessToken },
     body: JSON.stringify({ query })
   });
   const data = await response.json();
@@ -57,7 +57,7 @@ function createServer() {
   });
   server.registerTool("list_inventory", { description: "Read Shopify inventory", inputSchema: {} }, async () => {
     try {
-      const data = await queryShopify(`query { products(first: 20) { edges { node { title variants(first: 20) { edges { node { title inventoryItem { inventoryLevels(first: 10) { edges { node { location { name } quantities(names: ["available"]) { name quantity } } } } } } } } } } } } }`);
+      const data = await queryShopify(`query { products(first: 20) { edges { node { title variants(first: 20) { edges { node { title inventoryItem { inventoryLevels(first: 10) { edges { node { location { name } quantities(names: ["available"]) { name quantity } } } } } } } } } } } } } }`);
       return result(data.products.edges.map(x => x.node));
     } catch (e) { return failure(e); }
   });
@@ -81,4 +81,7 @@ app.post("/mcp", async (req, res) => {
 
 app.get("/", (req, res) => res.send("RINBELDY MCP is running DIMA"));
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log("RINBELDY HTTP MCP on " + PORT));
+if (require.main === module) {
+  app.listen(PORT, () => console.log("RINBELDY HTTP MCP on " + PORT));
+}
+module.exports = app;
