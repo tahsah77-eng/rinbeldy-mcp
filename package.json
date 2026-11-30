@@ -1,0 +1,22 @@
+{
+  "name": "rinbeldy-mcp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server-http.js",
+  "scripts": {
+    "start": "node server-http.js", "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}
+
+
+
