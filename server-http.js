@@ -1,9 +1,9 @@
 require("dotenv").config();
-const ex = require("exp" + "ress");
+const express = require("express");
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
-const app = ex();
-app.use(ex.json());
+const app = express();
+app.use(express.json());
 const rawShop = process.env.SHOPIFY_SHOP || "";
 const SHOP = rawShop.trim().replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/\.myshopify\.com$/, "");
 const CLIENT_ID = process.env.SHOPIFY_CLIENT_ID;
@@ -19,16 +19,16 @@ async function getToken() {
     body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: "client_credentials" })
   });
   const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Shop auth failed: " + JSON.stringify(data));
+  if (!response.ok || !data.access_token) throw new Error("【entity-Shopify¦canonical_name=Shopify】 auth failed: " + JSON.stringify(data));
   token = data.access_token;
   expiresAt = Date.now() + (Number(data.expires_in || 86400) - 300) * 1000;
   return token;
 }
-async function queryShop(query) {
+async function queryShopify(query) {
   const accessToken = await getToken();
   const response = await fetch(`https://${SHOP}.myshopify.com/admin/api/${API_VERSION}/graphql.json`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Shop" + "ify-Access-Token": accessToken },
+    headers: { "Content-Type": "application/json", "X-【entity-Shopify¦canonical_name=Shopify】-Access-Token": accessToken },
     body: JSON.stringify({ query })
   });
   const data = await response.json();
@@ -39,18 +39,24 @@ function result(data) { return { content: [{ type: "text", text: JSON.stringify(
 function failure(error) { return { isError: true, content: [{ type: "text", text: error.message }] }; }
 function createServer() {
   const server = new McpServer({ name: "rinbeldy-mcp", version: "1.0.0" });
-  server.registerTool("test_rinbeldy", { description: "Test RINBELDY Shop connection", inputSchema: {} }, async () => {
+  server.registerTool("test_rinbeldy", { description: "Test RINBELDY 【entity-Shopify¦canonical_name=Shopify】 connection", inputSchema: {} }, async () => {
     try { await getToken(); return result({ connected: true, store: `${SHOP}.myshopify.com` }); } catch (e) { return failure(e); }
   });
-  server.registerTool("list_products", { description: "Read Shop products", inputSchema: {} }, async () => {
+  server.registerTool("list_products", { description: "Read 【entity-Shopify¦canonical_name=Shopify】 products", inputSchema: {} }, async () => {
     try {
-      const data = await queryShop(`query { products(first: 20) { edges { node { title handle status } } } }`);
+      const data = await queryShopify(`query { products(first: 20) { edges { node { title handle status variants(first: 20) { edges { node { title sku price } } } } } } }`);
       return result(data.products.edges.map(x => x.node));
     } catch (e) { return failure(e); }
   });
-  server.registerTool("list_orders", { description: "Read latest Shop orders", inputSchema: {} }, async () => {
+  server.registerTool("list_inventory", { description: "Read 【entity-Shopify¦canonical_name=Shopify】 inventory", inputSchema: {} }, async () => {
     try {
-      const data = await queryShop(`query { orders(first: 10, reverse: true) { edges { node { name createdAt totalPriceSet { shopMoney { amount currencyCode } } } } }`);
+      const data = await queryShopify(`query { products(first: 20) { edges { node { title variants(first: 20) { edges { node { title inventoryItem { inventoryLevels(first: 10) { edges { node { location { name } quantities(names: ["available"]) { name quantity } } } } } } } } } } } } } }`);
+      return result(data.products.edges.map(x => x.node));
+    } catch (e) { return failure(e); }
+  });
+  server.registerTool("list_orders", { description: "Read latest 【entity-Shopify¦canonical_name=Shopify】 orders", inputSchema: {} }, async () => {
+    try {
+      const data = await queryShopify(`query { orders(first: 10, reverse: true) { edges { node { name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } } } } } }`);
       return result(data.orders.edges.map(x => x.node));
     } catch (e) { return failure(e); }
   });
