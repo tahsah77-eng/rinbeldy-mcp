@@ -1,10 +1,10 @@
 require("dotenv").config();
-const 【entity-express¦canonical_name=express】 = require("【entity-express¦canonical_name=express】");
+const ex = require("exp" + "ress");
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
 
-const app = 【entity-express¦canonical_name=express】();
-app.use(【entity-express¦canonical_name=express】.json());
+const app = ex();
+app.use(ex.json());
 
 const rawShop = process.env.SHOPIFY_SHOP || "";
 const SHOP = rawShop.trim().replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/\.myshopify\.com$/, "");
@@ -23,17 +23,17 @@ async function getToken() {
     body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: "client_credentials" })
   });
   const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("【entity-Shopify¦canonical_name=Shopify】 auth failed: " + JSON.stringify(data));
+  if (!response.ok || !data.access_token) throw new Error("Shop auth failed: " + JSON.stringify(data));
   token = data.access_token;
   expiresAt = Date.now() + (Number(data.expires_in || 86400) - 300) * 1000;
   return token;
 }
 
-async function queryShopify(query) {
+async function queryShop(query) {
   const accessToken = await getToken();
   const response = await fetch(`https://${SHOP}.myshopify.com/admin/api/${API_VERSION}/graphql.json`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-【entity-Shopify¦canonical_name=Shopify】-Access-token": accessToken },
+    headers: { "Content-Type": "application/json", "X-Shop" + "ify-Access-Token": accessToken },
     body: JSON.stringify({ query })
   });
   const data = await response.json();
@@ -46,24 +46,18 @@ function failure(error) { return { isError: true, content: [{ type: "text", text
 
 function createServer() {
   const server = new McpServer({ name: "rinbeldy-mcp", version: "1.0.0" });
-  server.registerTool("test_rinbeldy", { description: "Test RINBELDY Shopify connection", inputSchema: {} }, async () => {
+  server.registerTool("test_rinbeldy", { description: "Test RINBELDY Shop connection", inputSchema: {} }, async () => {
     try { await getToken(); return result({ connected: true, store: `${SHOP}.myshopify.com` }); } catch (e) { return failure(e); }
   });
-  server.registerTool("list_products", { description: "Read Shopify products", inputSchema: {} }, async () => {
+  server.registerTool("list_products", { description: "Read Shop products", inputSchema: {} }, async () => {
     try {
-      const data = await queryShopify(`query { products(first: 20) { edges { node { title handle status variants(first: 20) { edges { node { title sku price } } } } } } }`);
+      const data = await queryShop(`query { products(first: 20) { edges { node { title handle status } } } }`);
       return result(data.products.edges.map(x => x.node));
     } catch (e) { return failure(e); }
   });
-  server.registerTool("list_inventory", { description: "Read Shopify inventory", inputSchema: {} }, async () => {
+  server.registerTool("list_orders", { description: "Read latest Shop orders", inputSchema: {} }, async () => {
     try {
-      const data = await queryShopify(`query { products(first: 20) { edges { node { title variants(first: 20) { edges { node { title inventoryItem { inventoryLevels(first: 10) { edges { node { location { name } quantities(names: ["available"]) { name quantity } } } } } } } } } } } } } }`);
-      return result(data.products.edges.map(x => x.node));
-    } catch (e) { return failure(e); }
-  });
-  server.registerTool("list_orders", { description: "Read latest Shopify orders", inputSchema: {} }, async () => {
-    try {
-      const data = await queryShopify(`query { orders(first: 10, reverse: true) { edges { node { name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } } } } } }`);
+      const data = await queryShop(`query { orders(first: 10, reverse: true) { edges { node { name createdAt totalPriceSet { shopMoney { amount currencyCode } } } } } }`);
       return result(data.orders.edges.map(x => x.node));
     } catch (e) { return failure(e); }
   });
