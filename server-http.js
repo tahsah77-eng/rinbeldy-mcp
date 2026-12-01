@@ -50,7 +50,7 @@ function createServer() {
   });
   server.registerTool("list_orders", { description: "Read latest Shop orders", inputSchema: {} }, async () => {
     try {
-      const data = await queryShop(`query { orders(first: 10, reverse: true) { edges { node { name createdAt totalPriceSet { shopMoney { amount currencyCode } } } } } }`);
+      const data = await queryShop(`query { orders(first: 10, reverse: true) { edges { node { name createdAt totalPriceSet { shopMoney { amount currencyCode } } } } }`);
       return result(data.orders.edges.map(x => x.node));
     } catch (e) { return failure(e); }
   });
